@@ -5,11 +5,23 @@
     text-align: center;
 }
 
+.testimonials .testimonial-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--reviews-per-page, 1), minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+    padding-top: 60px;
+}
+
+.testimonials .testimonial-grid > .col {
+    min-width: 0;
+}
+
 .testimonials .card {
     border-bottom: 3px #f70037 solid !important;
-    transition: 0.5s;
-    margin-top: 60px;
     padding: 1rem;
+    width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .testimonials .card i {
@@ -21,53 +33,25 @@
     margin: -3.5rem auto 0 auto;
 }
 
-.card-body {
+.testimonials .card-body {
     padding: 1rem 0 0 0;
-    margin-bottom: 0rem;
-
+    margin-bottom: 0;
 }
 
-.customRow {
-    position: relative;
+.testimonials .testimonial-controls {
     display: flex;
-    flex-wrap: nowrap;
-    flex-direction: row;
-    animation: customRow 30s linear infinite;
-    gap: 20px;
-    justify-content: space-around;
+    justify-content: center;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
 }
 
-@keyframes customRow {
-    0% {
-        left: 100%;
-    }
-
-    100% {
-        left: -100%
-    }
+.testimonials .testimonial-position {
+    font-size: 0.95rem;
 }
 
-@media screen and (min-width: 0px){
-    .testimonials .card {
-        width: 90vw;
-    }
-}
-
-@media screen and (min-width: 576px){
-    .testimonials .card {
-        width: 50vw;
-    }
-}
-
-@media screen and (min-width: 992px){
-    .testimonials .card {
-        width: 50vw;
-    }
-}
-
-@media screen and (min-width: 1200px){
-    .testimonials .card {
-        width: 25vw;
-    }
+.testimonials .testimonial-carousel:focus-visible {
+    outline: 2px solid #f70037;
+    outline-offset: 5px;
 }
