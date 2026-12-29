@@ -1,24 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getTestimonials } from "./testimonialData";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCommentDots } from '@fortawesome/free-solid-svg-icons';
 import TestimonialCard from './testimonialCard/testimonialCard';
 import './style.css';
 
-function getCardsPerPage() {
-    if (window.matchMedia('(min-width: 992px)').matches) return 3;
-    if (window.matchMedia('(min-width: 576px)').matches) return 2;
-    return 1;
-}
-
 function Testimonials() {
     const [testimonials, setTestimonials] = useState([]);
-    const [cardsPerPage, setCardsPerPage] = useState(getCardsPerPage);
-    const [page, setPage] = useState(0);
-    const [paused, setPaused] = useState(() =>
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [expanded, setExpanded] = useState({});
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
+    const [touchPaused, setTouchPaused] = useState(false);
+    const [reducedMotion, setReducedMotion] = useState(() =>
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [distance, setDistance] = useState(0);
+    const [overflowing, setOverflowing] = useState(false);
+    const viewportRef = useRef(null);
+    const groupRef = useRef(null);
 
     useEffect(() => {
         let active = true;
@@ -29,42 +27,72 @@ function Testimonials() {
     }, []);
 
     useEffect(() => {
-        const queries = [
-            window.matchMedia('(min-width: 576px)'),
-            window.matchMedia('(min-width: 992px)'),
-        ];
-        const resize = () => {
-            setCardsPerPage(getCardsPerPage());
-            setPage(0);
+        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const update = () => setReducedMotion(media.matches);
+        media.addEventListener('change', update);
+        const outside = (event) => {
+            if (!viewportRef.current?.contains(event.target)) setTouchPaused(false);
         };
-        queries.forEach((query) => query.addEventListener('change', resize));
-        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const updateMotion = () => { if (motion.matches) setPaused(true); };
-        motion.addEventListener('change', updateMotion);
+        document.addEventListener('pointerdown', outside);
         return () => {
-            queries.forEach((query) => query.removeEventListener('change', resize));
-            motion.removeEventListener('change', updateMotion);
+            media.removeEventListener('change', update);
+            document.removeEventListener('pointerdown', outside);
         };
     }, []);
 
-    const pageCount = Math.ceil(testimonials.length / cardsPerPage);
-    const currentPage = Math.min(page, Math.max(0, pageCount - 1));
-    const start = currentPage * cardsPerPage;
-    const end = Math.min(start + cardsPerPage, testimonials.length);
-    const isPlaying = !paused && !hovered && !focused;
+    useEffect(() => {
+        const viewport = viewportRef.current;
+        const group = groupRef.current;
+        const measure = () => {
+            const width = group.getBoundingClientRect().width;
+            setDistance(width);
+            setOverflowing(width > viewport.clientWidth + 1);
+        };
+        const observer = new ResizeObserver(measure);
+        observer.observe(viewport);
+        observer.observe(group);
+        measure();
+        return () => observer.disconnect();
+    }, [testimonials.length]);
+
+    const duplicate = overflowing && !reducedMotion;
+    const paused = hovered || focused || touchPaused || Object.values(expanded).some(Boolean);
 
     useEffect(() => {
-        if (!isPlaying || pageCount <= 1) return undefined;
-        const timer = window.setInterval(() => {
-            if (!document.hidden) setPage((previous) => (previous + 1) % pageCount);
-        }, 8000);
-        return () => window.clearInterval(timer);
-    }, [isPlaying, pageCount]);
+        if (!duplicate || paused || distance <= 0) return undefined;
+        const viewport = viewportRef.current;
+        let position = viewport.scrollLeft % distance;
+        let previousTime;
+        let frame;
+        const advance = (time) => {
+            if (previousTime !== undefined && !document.hidden) {
+                // Fixed pixels per second keeps the pace steady as reviews are added.
+                position = (position + Math.min(time - previousTime, 100) * 0.032) % distance;
+                viewport.scrollLeft = position;
+            }
+            previousTime = time;
+            frame = window.requestAnimationFrame(advance);
+        };
+        frame = window.requestAnimationFrame(advance);
+        return () => window.cancelAnimationFrame(frame);
+    }, [duplicate, paused, distance]);
 
-    const move = (direction) => {
-        setPaused(true);
-        setPage((currentPage + direction + pageCount) % pageCount);
-    };
+    const renderReviews = (copy = false) => testimonials.map((testimonialInfo, index) => (
+        <div
+            className="testimonial-item"
+            key={index}
+            data-review-index={index}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+        >
+            <TestimonialCard
+                testimonialInfo={testimonialInfo}
+                expanded={Boolean(expanded[index])}
+                onExpandedChange={(value) => setExpanded((current) => ({ ...current, [index]: value }))}
+                duplicate={copy}
+            />
+        </div>
+    ));
 
     return (
         <section className="testimonials text-center my-5" aria-labelledby="testimonials-heading">
@@ -72,42 +100,29 @@ function Testimonials() {
                 <h3 id="testimonials-heading"><FontAwesomeIcon icon={faCommentDots} /> Testimonials</h3>
                 <div
                     className="testimonial-carousel"
+                    ref={viewportRef}
                     role="region"
                     aria-roledescription="carousel"
-                    aria-label="Customer reviews"
-                    tabIndex={pageCount > 1 ? 0 : undefined}
-                    onMouseEnter={() => setHovered(true)}
-                    onMouseLeave={() => setHovered(false)}
+                    aria-label="Customer reviews. Hover over a review to pause. Swipe or use the keyboard to browse."
+                    tabIndex={overflowing ? 0 : undefined}
                     onFocusCapture={() => setFocused(true)}
                     onBlurCapture={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
                     }}
-                    onTouchStart={() => setPaused(true)}
-                    onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget || pageCount <= 1) return;
-                        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                            event.preventDefault();
-                            move(event.key === 'ArrowRight' ? 1 : -1);
-                        }
+                    onPointerDown={(event) => {
+                        if (event.pointerType !== 'mouse') setTouchPaused(true);
                     }}
                 >
-                    <div className="testimonial-grid" style={{ '--reviews-per-page': cardsPerPage }} aria-live={isPlaying ? 'off' : 'polite'}>
-                        {testimonials.slice(start, end).map((testimonialInfo, index) => (
-                            <TestimonialCard key={start + index} testimonialInfo={testimonialInfo} />
-                        ))}
-                    </div>
-                    {pageCount > 1 && (
-                        <div className="testimonial-controls">
-                            <button type="button" className="btn btn-outline-secondary" aria-label="Previous reviews" onClick={() => move(-1)}>Previous</button>
-                            <span className="testimonial-position">
-                                {start + 1 === end ? end : (start + 1) + '–' + end} of {testimonials.length} reviews
-                            </span>
-                            <button type="button" className="btn btn-outline-secondary" aria-label="Next reviews" onClick={() => move(1)}>Next</button>
-                            <button type="button" className="btn btn-outline-secondary" onClick={() => setPaused(!paused)} aria-label={paused ? 'Play automatic review rotation' : 'Pause automatic review rotation'}>
-                                {paused ? 'Play' : 'Pause'}
-                            </button>
+                    <div className="testimonial-track">
+                        <div className="testimonial-set" ref={groupRef}>
+                            {renderReviews()}
                         </div>
-                    )}
+                        {duplicate && (
+                            <div className="testimonial-set" aria-hidden="true">
+                                {renderReviews(true)}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </section>
@@ -115,3 +130,4 @@ function Testimonials() {
 }
 
 export default Testimonials;
+
