@@ -1,16 +1,17 @@
 import '../style.css';
-import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faQuoteLeft } from '@fortawesome/free-solid-svg-icons';
 
 TestimonialCard.propTypes = {
     testimonialInfo: PropTypes.object,
+    expanded: PropTypes.bool,
+    onExpandedChange: PropTypes.func.isRequired,
+    duplicate: PropTypes.bool,
 };
 
-function TestimonialCard({ testimonialInfo = {} }) {
+function TestimonialCard({ testimonialInfo = {}, expanded = false, onExpandedChange, duplicate = false }) {
     const review = typeof testimonialInfo.Review === 'string' ? testimonialInfo.Review : '';
-    const [expanded, setExpanded] = useState(false);
     const stars = Number(testimonialInfo.Stars ?? testimonialInfo.Rating);
     const hasStars = Number.isInteger(stars) && stars >= 1 && stars <= 5;
     if (!review.trim()) return null;
@@ -29,7 +30,7 @@ function TestimonialCard({ testimonialInfo = {} }) {
                     <p className="card-text">
                         {expanded || !isLong ? review : review.slice(0, 100) + '…'}
                         {isLong && (
-                            <button type="button" className="btn btn-link p-0 ms-1 align-baseline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                            <button type="button" className="btn btn-link p-0 ms-1 align-baseline" aria-expanded={expanded} tabIndex={duplicate ? -1 : undefined} onMouseDown={duplicate ? (event) => event.preventDefault() : undefined} onClick={() => onExpandedChange(!expanded)}>
                                 {expanded ? 'Read less' : 'Read more'}
                             </button>
                         )}
@@ -42,3 +43,4 @@ function TestimonialCard({ testimonialInfo = {} }) {
 }
 
 export default TestimonialCard;
+

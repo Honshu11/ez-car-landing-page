@@ -32,7 +32,10 @@ export async function getTestimonials() {
     url.searchParams.set("gid", tabId);
     url.searchParams.set("tqx", "out:json");
     url.searchParams.set("headers", "1");
-    const response = await fetch(url);
+    // Request the current sheet when a visitor reloads, rather than reusing
+    // a cached response from before new reviews were added.
+    url.searchParams.set("_", String(Date.now()));
+    const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) throw new Error("Testimonials request failed");
     const text = await response.text();
     const start = text.indexOf("{");
@@ -46,3 +49,4 @@ export async function getTestimonials() {
     return [];
   }
 }
+

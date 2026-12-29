@@ -5,16 +5,31 @@
     text-align: center;
 }
 
-.testimonials .testimonial-grid {
-    display: grid;
-    grid-template-columns: repeat(var(--reviews-per-page, 1), minmax(0, 1fr));
-    gap: 20px;
-    align-items: start;
-    padding-top: 60px;
+.testimonials .testimonial-carousel {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
 }
 
-.testimonials .testimonial-grid > .col {
-    min-width: 0;
+.testimonials .testimonial-track {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    align-items: flex-start;
+}
+
+.testimonials .testimonial-set {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 20px;
+    padding: 60px 20px 12px 0;
+    align-items: flex-start;
+}
+
+.testimonials .testimonial-item {
+    flex: 0 0 auto;
+    width: min(84vw, 350px);
+    overflow-wrap: anywhere;
 }
 
 .testimonials .card {
@@ -38,20 +53,14 @@
     margin-bottom: 0;
 }
 
-.testimonials .testimonial-controls {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
-}
-
-.testimonials .testimonial-position {
-    font-size: 0.95rem;
-}
-
 .testimonials .testimonial-carousel:focus-visible {
     outline: 2px solid #f70037;
     outline-offset: 5px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .testimonials .testimonial-carousel {
+        scroll-behavior: auto;
+    }
+}
+
